@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ray Arch Academy — NATA Coaching</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600&family=DM+Sans:opsz,wght@9..40,300;400;500&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           VARIABLES & DESIGN SYSTEM
+           ========================================= */
+        :root {
+            --paper: #f5f0e8;
+            --graphite: #2a2a2a;
+            --light-graphite: #4a4848;
+            --gold: #b8962e;
+            
+            --font-head: 'Playfair Display', serif;
+            --font-accent: 'Caveat', cursive;
+            --font-body: 'DM Sans', sans-serif;
+        }
+
+        /* Reset & Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none !important; /* Custom Cursor Enforcement */
+        }
+
+        body {
+            background-color: var(--paper);
+            color: var(--graphite);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--paper);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--light-graphite);
+        }
+
+        /* =========================================
+           GLOBAL EFFECTS & COMPONENTS
+           ========================================= */
+        
+        /* Noise Overlay for Paper Texture */
+        #noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.35;
+            background: url('data:image/svg+xml;utf8,%3Csvg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg"%3E%3Cfilter id="noiseFilter"%3E%3CfeTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="3" stitchTiles="stitch"/%3E%3C/filter%3E%3Crect width="100%25" height="100%25" filter="url(%23noiseFilter)"/%3E%3C/svg%3E');
+        }
+
+        /* Custom Canvas for Cursor Trail */
+        #trail-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100vw; height: 100vh;
+            pointer-events: none;
+            z-index: 9997;
+        }
+
+        /* Custom Pencil Cursor */
+        #custom-cursor {
+            position: fixed;
+            top: 0; left: 0;
+            width: 24px; height: 24px;
+            pointer-events: none;
+            z-index: 10000;
+            transform: translate(-2px, -22px); /* Offset to tip */
+        }
+
+        /* Global Typography */
+        h1, h2, h3 { font-family: var(--font-head); font-weight: 400; }
+        .accent-text { font-family: var(--font-accent); color: var(--light-graphite); font-size: 1.8rem; }
+        
+        /* SVG Styling */
+        svg {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            pointer-events: none;
+            filter: url(#hand-drawn-filter);
+        }
+        
+        .draw-path {
+            fill: none;
+            stroke: var(--graphite);
+            stroke-width: 1.5;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            vector-effect: non-scaling-stroke;
+        }
+        
+        .draw-path.thick { stroke-width: 3; }
+        .draw-path.gold { stroke: var(--gold); }
+        .draw-path.dashed { stroke-dasharray: 5, 10; }
+        .draw-path.faded { stroke: var(--light-graphite); opacity: 0.5; }
+
+        /* Animation Classes */
+        .fade-in { opacity: 0; transform: translateY(30px); transition: opacity 1.5s ease-out, transform 1.5s ease-out; }
+        .fade-in.visible { opacity: 1; transform: translateY(0); }
+
+        .jitter-hover { display: inline-block; transition: color 0.3s; }
+        .jitter-hover:hover {
+            animation: jitter 0.2s infinite;
+            color: var(--gold);
+        }
+
+        @keyframes jitter {
+            0% { transform: translate(1px, 1px) rotate(0deg); }
+            25% { transform: translate(-1px, -1px) rotate(-1deg); }
+            50% { transform: translate(-2px, 0px) rotate(1deg); }
+            75% { transform: translate(1px, 1px) rotate(0deg); }
+            100% { transform: translate(1px, -1px) rotate(0deg); }
+        }
+
+        /* CTA Button */
+        .cta-btn {
+            display: inline-block;
+            margin-top: 2rem;
+            padding: 1rem 2.5rem;
+            font-family: var(--font-head);
+            font-size: 1.2rem;
+            color: var(--paper);
+            background: var(--graphite);
+            border: 1px solid var(--graphite);
+            text-decoration: none;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.4s ease;
+        }
+        .cta-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: var(--gold);
+            transition: all 0.4s ease;
+            z-index: 1;
+        }
+        .cta-btn:hover::before { left: 0; }
+        .cta-btn span { position: relative; z-index: 2; }
+        .cta-btn:hover { color: var(--graphite); border-color: var(--gold); }
+
+        /* =========================================
+           SECTIONS
+           ========================================= */
+        section {
+            position: relative;
+            min-height: 100vh;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        /* SECTION 1: Blank Mind */
+        #sec-1 { flex-direction: column; text-align: center; }
+        #sec-1 h1 { font-size: 3rem; margin-bottom: 1rem; position: relative; z-index: 10; }
+        #sec-1 .accent-text { font-size: 2.5rem; position: relative; z-index: 10; }
+
+        /* SECTION 2: Chaos */
+        #sec-2 { overflow: hidden; }
+        .chaos-text {
+            position: absolute;
+            font-family: var(--font-accent);
+            color: var(--light-graphite);
+            font-size: 1.5rem;
+            opacity: 0;
+            transition: opacity 1s ease;
+        }
+        #sec-2.in-view .chaos-text { opacity: 0.7; }
+        .ct-1 { top: 20%; left: 15%; transform: rotate(-10deg); }
+        .ct-2 { top: 70%; left: 20%; transform: rotate(5deg); }
+        .ct-3 { top: 40%; right: 15%; transform: rotate(-5deg); }
+        .ct-4 { top: 80%; right: 25%; transform: rotate(8deg); }
+        .ct-5 { top: 15%; right: 30%; transform: rotate(12deg); }
+
+        /* SECTION 3: Clarity */
+        #sec-3 { flex-direction: column; text-align: center; z-index: 2; }
+        #sec-3 h2 { font-size: 3.5rem; max-width: 800px; line-height: 1.2; }
+        #sec-3 p { font-size: 1.2rem; margin-top: 1rem; letter-spacing: 2px; text-transform: uppercase; }
+
+        /* SECTION 4: Process (Sticky Scroll) */
+        #sec-4-wrapper {
+            height: 400vh; /* 4 stages */
+            position: relative;
+        }
+        #sec-4 {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 10%;
+        }
+        .process-text { width: 40%; }
+        .process-text h3 { font-size: 2.5rem; margin-bottom: 1rem; transition: opacity 0.5s; position: absolute; opacity: 0; }
+        .process-text h3.active { opacity: 1; position: relative; }
+        .process-visual { width: 50%; height: 60vh; position: relative; }
+        .process-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.8s ease; }
+        .process-layer.active { opacity: 1; }
+
+        /* SECTION 4.5: Aptitude */
+        #sec-4-5 { flex-direction: column; background: rgba(245, 240, 232, 0.8); z-index: 5; }
+        .aptitude-header { text-align: center; margin-bottom: 4rem; max-width: 800px; }
+        .aptitude-header h2 { font-size: 3rem; margin-bottom: 1rem; }
+        .aptitude-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 3rem; width: 100%; max-width: 1000px; }
+        .apt-card { text-align: center; }
+        .apt-icon-box { width: 120px; height: 120px; margin: 0 auto 1.5rem; position: relative; }
+        .apt-card h4 { font-family: var(--font-head); font-size: 1.5rem; margin-bottom: 0.5rem; }
+        .apt-card p { font-size: 0.9rem; color: var(--light-graphite); }
+
+        /* SECTION 5: Transformation */
+        #sec-5 { padding: 0; }
+        .split-screen { display: flex; width: 100%; height: 100vh; }
+        .split-side { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .split-left { border-right: 2px solid var(--graphite); }
+        .split-text-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); background: var(--paper); padding: 1rem 2rem; border: 1px solid var(--graphite); z-index: 10; font-family: var(--font-head); font-size: 1.5rem; text-align: center; }
+
+        /* SECTION 6: Trust */
+        #sec-6 { flex-direction: column; }
+        #sec-6 h2 { font-size: 3rem; margin-bottom: 4rem; text-align: center; }
+        .trust-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2rem; max-width: 900px; width: 100%; }
+        .trust-item { border-left: 2px solid var(--graphite); padding-left: 1.5rem; position: relative; }
+        .trust-item h4 { font-family: var(--font-head); font-size: 1.4rem; margin-bottom: 0.5rem; }
+        .trust-item p { font-size: 0.95rem; color: var(--light-graphite); line-height: 1.6; }
+
+        /* SECTION 7: Final */
+        #sec-7 {
+            background-color: var(--graphite);
+            color: var(--paper);
+            flex-direction: column;
+            text-align: center;
+        }
+        #sec-7 svg .draw-path { stroke: rgba(245, 240, 232, 0.15); } /* Lighter paths for dark bg */
+        #sec-7 h2 { font-size: 4vw; margin-bottom: 1rem; line-height: 1.1; position: relative; z-index: 10; }
+        #sec-7 p { font-family: var(--font-accent); font-size: 2rem; color: var(--gold); margin-bottom: 3rem; position: relative; z-index: 10; }
+        #sec-7 .cta-btn { background: var(--paper); color: var(--graphite); border-color: var(--paper); }
+        #sec-7 .cta-btn::before { background: var(--gold); }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            #sec-1 h1 { font-size: 2rem; }
+            #sec-3 h2 { font-size: 2.2rem; }
+            #sec-4 { flex-direction: column; justify-content: center; padding: 2rem; text-align: center; }
+            .process-text, .process-visual { width: 100%; }
+            .process-visual { height: 40vh; margin-top: 2rem; }
+            .aptitude-grid, .trust-grid { grid-template-columns: 1fr; }
+            .split-screen { flex-direction: column; }
+            .split-left { border-right: none; border-bottom: 2px solid var(--graphite); }
+            #sec-7 h2 { font-size: 2.5rem; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div id="noise-overlay"></div>
+    <canvas id="trail-canvas"></canvas>
+    
+    <div id="custom-cursor">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="position:relative; width:100%; height:100%; filter:none;">
+            <path d="M4 20L7 20L21 6C21.5523 5.44772 21.5523 4.55228 21 4L20 3C19.4477 2.44772 18.5523 2.44772 18 3L4 17L4 20Z" stroke="#2a2a2a" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M16 5L19 8" stroke="#2a2a2a" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M4 20L8 16" stroke="#2a2a2a" stroke-width="1.5" stroke-linejoin="round"/>
+        </svg>
+    </div>
+
+    <svg style="width:0; height:0; position:absolute;" aria-hidden="true" focusable="false">
+        <defs>
+            <filter id="hand-drawn-filter" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.5" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <section id="sec-1">
+        <svg viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid slice">
+            <path class="draw-path scroll-draw" d="M -100 250 Q 250 200 500 250 T 1100 250" />
+        </svg>
+        <div class="fade-in">
+            <p class="accent-text jitter-hover">Every architect starts with a line.</p>
+        </div>
+    </section>
+
+    <section id="sec-2">
+        <svg viewBox="0 0 1000 800" preserveAspectRatio="none">
+            <path class="draw-path scroll-draw faded" d="M 100 100 C 300 50, 200 400, 400 300 S 500 100, 700 200 S 600 600, 800 500 S 900 100, 950 400" />
+            <path class="draw-path scroll-draw faded" d="M 50 600 C 150 700, 400 100, 500 500 S 700 300, 800 700 S 950 200, 900 600" />
+            <path class="draw-path scroll-draw faded" d="M 200 200 L 800 600 M 300 700 L 700 100 M 400 200 Q 500 800 600 300" />
+            <path class="draw-path scroll-draw faded" d="M 150 400 Q 300 450 400 350 T 600 400 T 850 350" />
+        </svg>
+        
+        <span class="chaos-text ct-1">"I can't draw"</span>
+        <span class="chaos-text ct-2">"Perspective is impossible"</span>
+        <span class="chaos-text ct-3">"Where do I start?"</span>
+        <span class="chaos-text ct-4">"Everyone is better than me"</span>
+        <span class="chaos-text ct-5">"2 hours. That's it."</span>
+    </section>
+
+    <section id="sec-3">
+        <svg viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice">
+            <path class="draw-path gold thick scroll-draw" d="M -100 800 L 1100 -100" />
+        </svg>
+        <h2 class="fade-in jitter-hover">You don’t lack talent.<br>You lack direction.</h2>
+        <p class="fade-in">Introducing Ray Arch Academy</p>
+    </section>
+
+    <div id="sec-4-wrapper">
+        <section id="sec-4">
+            <div class="process-text">
+                <p class="accent-text">The System</p>
+                <h3 id="pt-1" class="active">1. SEE <br><span style="font-size:1rem; font-family:var(--font-body); font-weight:300;">Visualizing the bounding volumes.</span></h3>
+                <h3 id="pt-2">2. THINK <br><span style="font-size:1rem; font-family:var(--font-body); font-weight:300;">Applying perspective logic and grids.</span></h3>
+                <h3 id="pt-3">3. CREATE <br><span style="font-size:1rem; font-family:var(--font-body); font-weight:300;">Carving form and defining structures.</span></h3>
+                <h3 id="pt-4">4. EXPRESS <br><span style="font-size:1rem; font-family:var(--font-body); font-weight:300;">Adding depth, light, and final composition.</span></h3>
+            </div>
+            
+            <div class="process-visual">
+                <svg viewBox="0 0 500 500" style="position:relative; filter:url(#hand-drawn-filter);">
+                    
+                    <g id="pl-1" class="process-layer active">
+                        <path class="draw-path faded" d="M 250 100 L 400 180 L 250 260 L 100 180 Z" />
+                        <path class="draw-path faded" d="M 100 180 L 100 380 L 250 460 L 250 260 Z" />
+                        <path class="draw-path faded" d="M 400 180 L 400 380 L 250 460" />
+                    </g>
+
+                    <g id="pl-2" class="process-layer">
+                        <path class="draw-path dashed faded" d="M 250 100 L 250 460" />
+                        <path class="draw-path dashed faded" d="M 175 140 L 325 220 M 175 340 L 325 420" />
+                        <path class="draw-path dashed faded" d="M 325 140 L 175 220 M 325 340 L 175 420" />
+                        <path class="draw-path dashed" d="M 100 280 L 250 360 L 400 280" />
+                    </g>
+
+                    <g id="pl-3" class="process-layer">
+                        <path class="draw-path" d="M 130 220 L 220 270 L 220 400 L 130 350 Z" /> <path class="draw-path" d="M 280 270 L 370 220 L 370 350 L 280 400 Z" /> <path class="draw-path thick" d="M 250 90 L 410 175 L 250 260 L 90 175 Z" /> </g>
+
+                    <g id="pl-4" class="process-layer">
+                        <path class="draw-path thick" d="M 90 175 L 90 380 L 250 470 L 410 380 L 410 175" />
+                        <path class="draw-path thick gold" d="M 250 260 L 250 470" />
+                        <path class="draw-path" d="M 280 280 L 370 230 M 280 290 L 370 240 M 280 300 L 370 250 M 280 310 L 370 260 M 280 320 L 370 270 M 280 330 L 370 280 M 280 340 L 370 290 M 280 350 L 370 300 M 280 360 L 370 310 M 280 370 L 370 320 M 280 380 L 370 330" />
+                    </g>
+                </svg>
+            </div>
+        </section>
+    </div>
+
+    <section id="sec-4-5">
+        <div class="aptitude-header fade-in">
+            <h2>Architecture is not just drawing.</h2>
+            <p class="accent-text">It is observation, logic, memory, and speed.</p>
+        </div>
+
+        <div class="aptitude-grid">
+            <div class="apt-card fade-in">
+                <div class="apt-icon-box">
+                    <svg viewBox="0 0 100 100" style="position:relative;">
+                        <path class="draw-path scroll-draw" d="M 30 30 L 70 30 L 70 70 L 30 70 Z" />
+                        <path class="draw-path scroll-draw dashed" d="M 45 15 L 85 15 L 85 55 L 45 55 Z" />
+                        <path class="draw-path scroll-draw" d="M 30 30 L 45 15 M 70 30 L 85 15 M 70 70 L 85 55 M 30 70 L 45 55" />
+                    </svg>
+                </div>
+                <h4 class="jitter-hover">Spatial Ability</h4>
+                <p>Mastering 3D visualization and mental rotation.</p>
+            </div>
+            <div class="apt-card fade-in">
+                <div class="apt-icon-box">
+                    <svg viewBox="0 0 100 100" style="position:relative;">
+                        <circle class="draw-path scroll-draw" cx="50" cy="50" r="40" />
+                        <path class="draw-path scroll-draw gold" d="M 50 20 L 50 50 L 70 60" />
+                        <path class="draw-path scroll-draw" d="M 50 10 L 50 15 M 90 50 L 85 50 M 50 90 L 50 85 M 10 50 L 15 50" />
+                    </svg>
+                </div>
+                <h4 class="jitter-hover">Time Management</h4>
+                <p>Strategies to conquer the clock during the exam.</p>
+            </div>
+            <div class="apt-card fade-in">
+                <div class="apt-icon-box">
+                    <svg viewBox="0 0 100 100" style="position:relative;">
+                        <path class="draw-path scroll-draw" d="M 20 50 Q 50 20 80 50 Q 50 80 20 50" />
+                        <circle class="draw-path scroll-draw gold" cx="50" cy="50" r="10" />
+                    </svg>
+                </div>
+                <h4 class="jitter-hover">Visual Memory</h4>
+                <p>Training your mind to recall structural details accurately.</p>
+            </div>
+            <div class="apt-card fade-in">
+                <div class="apt-icon-box">
+                    <svg viewBox="0 0 100 100" style="position:relative;">
+                        <path class="draw-path scroll-draw" d="M 20 80 L 50 20 L 80 80 Z" />
+                        <path class="draw-path scroll-draw" d="M 35 50 L 65 50 M 50 20 L 50 80" />
+                        <circle class="draw-path scroll-draw dashed" cx="50" cy="50" r="30" />
+                    </svg>
+                </div>
+                <h4 class="jitter-hover">Problem Solving</h4>
+                <p>Logical reasoning and abstract pattern recognition.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="sec-5">
+        <div class="split-screen">
+            <div class="split-text-center jitter-hover">This is how thinking changes.</div>
+            
+            <div class="split-side split-left">
+                <svg viewBox="0 0 400 400" style="position:relative; width:80%; height:80%;">
+                    <path class="draw-path faded scroll-draw" d="M 100 250 L 120 150 L 250 120 L 300 240 Z" />
+                    <path class="draw-path faded scroll-draw" d="M 110 140 L 200 60 L 260 110" />
+                    <path class="draw-path faded scroll-draw" d="M 150 240 L 160 180 L 200 190 L 190 250" />
+                    <path class="draw-path faded scroll-draw" d="M 80 200 Q 150 100 300 150 T 200 300" />
+                    <path class="draw-path faded scroll-draw" d="M 100 250 L 105 260 M 300 240 L 290 260 M 200 60 L 190 40" />
+                </svg>
+                <p style="position:absolute; bottom: 2rem; font-family:var(--font-accent); color:var(--light-graphite);">Guesswork</p>
+            </div>
+            
+            <div class="split-side split-right">
+                <svg viewBox="0 0 400 400" style="position:relative; width:80%; height:80%;">
+                    <path class="draw-path dashed faded scroll-draw" d="M 50 250 L 350 250" />
+                    <path class="draw-path dashed faded scroll-draw" d="M 200 50 L 200 350" />
+                    <path class="draw-path thick scroll-draw" d="M 120 250 L 120 150 L 200 100 L 280 150 L 280 250 Z" />
+                    <path class="draw-path scroll-draw" d="M 100 150 L 200 90 L 300 150" />
+                    <path class="draw-path scroll-draw" d="M 180 250 L 180 180 L 220 180 L 220 250" />
+                </svg>
+                <p style="position:absolute; bottom: 2rem; font-family:var(--font-accent); color:var(--light-graphite);">Structure</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="sec-6">
+        <h2 class="fade-in">Built with structure. <br>Not guesswork.</h2>
+        <div class="trust-grid">
+            <div class="trust-item fade-in">
+                <h4>NATA Syllabus Covered</h4>
+                <p>Comprehensive curriculum bridging the gap between artistic intuition and architectural standards required for NATA.</p>
+            </div>
+            <div class="trust-item fade-in">
+                <h4>Timed Practice Sessions</h4>
+                <p>Speed is as important as skill. Train under exam-like constraints to build muscle memory and mental quickness.</p>
+            </div>
+            <div class="trust-item fade-in">
+                <h4>Personal Feedback</h4>
+                <p>Every stroke analyzed. We don't just grade; we show you exactly how to adjust your perspective and line weight.</p>
+            </div>
+            <div class="trust-item fade-in">
+                <h4>Real Exam Simulations</h4>
+                <p>Full-length mock tests that replicate the pressure, interface, and difficulty of the actual examination.</p>
+            </div>
+        </div>
+    </section>
+
+    <section id="sec-7">
+        <svg viewBox="0 0 1000 800" preserveAspectRatio="xMidYMid slice">
+            <g class="scroll-draw-final">
+                <path class="draw-path" d="M 200 800 L 200 200 L 800 200 L 800 800" />
+                <path class="draw-path" d="M 300 800 L 300 300 L 700 300 L 700 800" />
+                <path class="draw-path" d="M 400 800 L 400 400 L 600 400 L 600 800" />
+                <path class="draw-path dashed" d="M 100 100 L 900 900 M 100 900 L 900 100" />
+                <circle class="draw-path" cx="500" cy="500" r="200" />
+                <path class="draw-path gold" d="M 500 0 L 500 1000 M 0 500 L 1000 500" />
+            </g>
+        </svg>
+
+        <h2 class="fade-in">We don't teach drawing.<br>We train you to think in lines.</h2>
+        <p class="fade-in">Ray Arch Academy — where architects are made.</p>
+        
+        <div class="fade-in">
+            <a href="#" class="cta-btn"><span>Start Your NATA Journey</span></a>
+        </div>
+    </section>
+
+    <script>
+        // ==========================================
+        // CUSTOM CURSOR & DRAWING TRAIL LOGIC
+        // ==========================================
+        const cursor = document.getElementById('custom-cursor');
+        const canvas = document.getElementById('trail-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
+        
+        let points = [];
+        let mouse = { x: width/2, y: height/2 };
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            mouse.x = e.clientX;
+            mouse.y = e.clientY;
+            
+            // Move SVG Cursor
+            cursor.style.left = mouse.x + 'px';
+            cursor.style.top = mouse.y + 'px';
+
+            // Add point for trail
+            points.push({ x: mouse.x, y: mouse.y, age: 0 });
+        });
+
+        function animateTrail() {
+            ctx.clearRect(0, 0, width, height);
+            
+            // Filter out old points
+            points = points.filter(p => p.age < 50);
+            
+            if(points.length > 1) {
+                ctx.beginPath();
+                ctx.moveTo(points[0].x, points[0].y);
+                
+                for (let i = 1; i < points.length; i++) {
+                    // Create smooth curves using quadratic bezier
+                    const xc = (points[i].x + points[i - 1].x) / 2;
+                    const yc = (points[i].y + points[i - 1].y) / 2;
+                    ctx.quadraticCurveTo(points[i - 1].x, points[i - 1].y, xc, yc);
+                    points[i].age += 1; // Age the point
+                }
+                
+                // Styling the trail
+                ctx.strokeStyle = 'rgba(42, 42, 42, 0.4)';
+                ctx.lineWidth = 1.5;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                // Check if current section is dark to invert trail color
+                const sec7Rect = document.getElementById('sec-7').getBoundingClientRect();
+                if(mouse.y > sec7Rect.top && mouse.y < sec7Rect.bottom) {
+                    ctx.strokeStyle = 'rgba(245, 240, 232, 0.4)';
+                }
+
+                ctx.stroke();
+            }
+            
+            requestAnimationFrame(animateTrail);
+        }
+        animateTrail();
+
+        // ==========================================
+        // SCROLL = DRAWING (SVG Path Animation)
+        // ==========================================
+        const scrollPaths = document.querySelectorAll('.scroll-draw');
+        
+        // Initialize paths
+        scrollPaths.forEach(path => {
+            const length = path.getTotalLength();
+            path.style.strokeDasharray = length;
+            path.style.strokeDashoffset = length;
+            path.dataset.length = length;
+        });
+
+        const finalPaths = document.querySelectorAll('.scroll-draw-final path, .scroll-draw-final circle');
+        finalPaths.forEach(path => {
+            const length = path.getTotalLength();
+            path.style.strokeDasharray = length;
+            path.style.strokeDashoffset = length;
+            path.dataset.length = length;
+        });
+
+        function updateDrawings() {
+            const wh = window.innerHeight;
+            
+            // Regular paths mapping mapped to viewport visibility
+            scrollPaths.forEach(path => {
+                const rect = path.getBoundingClientRect();
+                const length = parseFloat(path.dataset.length);
+                
+                // Calculate how much of the element has scrolled through the viewport
+                // Starts drawing when top hits bottom of screen, finishes when top hits top
+                let progress = (wh - rect.top) / wh;
+                
+                if (progress < 0) progress = 0;
+                if (progress > 1) progress = 1;
+                
+                path.style.strokeDashoffset = length * (1 - progress);
+            });
+
+            // Special handling for Final Section to draw in dramatically
+            const sec7 = document.getElementById('sec-7');
+            const rect7 = sec7.getBoundingClientRect();
+            let prog7 = (wh - rect7.top) / wh;
+            if (prog7 < 0) prog7 = 0; if (prog7 > 1) prog7 = 1;
+
+            finalPaths.forEach(path => {
+                const length = parseFloat(path.dataset.length);
+                path.style.strokeDashoffset = length * (1 - prog7);
+            });
+        }
+
+        window.addEventListener('scroll', updateDrawings);
+        // Initial call
+        updateDrawings();
+
+        // ==========================================
+        // INTERSECTION OBSERVERS (Fades & Triggers)
+        // ==========================================
+        
+        // Generic Fade-Ins
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    // Add in-view class for section specific logic (like sec-2 chaos)
+                    if(entry.target.tagName.toLowerCase() === 'section') {
+                        entry.target.classList.add('in-view');
+                    }
+                }
+            });
+        }, { threshold: 0.2 });
+
+        document.querySelectorAll('.fade-in, section').forEach(el => observer.observe(el));
+
+        // ==========================================
+        // SECTION 4: PROCESS SCROLL LOGIC
+        // ==========================================
+        const sec4Wrapper = document.getElementById('sec-4-wrapper');
+        const layers = document.querySelectorAll('.process-layer');
+        const texts = document.querySelectorAll('.process-text h3');
+
+        window.addEventListener('scroll', () => {
+            const rect = sec4Wrapper.getBoundingClientRect();
+            const wh = window.innerHeight;
+            
+            // Calculate progress through the 400vh wrapper
+            // rect.top goes from 0 to -300vh
+            let scrollRange = sec4Wrapper.offsetHeight - wh;
+            let currentScroll = -rect.top;
+            
+            if (currentScroll >= 0 && currentScroll <= scrollRange) {
+                let progress = currentScroll / scrollRange; // 0 to 1
+                
+                // Determine stage 0 to 3
+                let stage = Math.floor(progress * 4); 
+                if (stage > 3) stage = 3;
+
+                // Update Visuals and Text
+                layers.forEach((layer, index) => {
+                    if (index <= stage) {
+                        layer.classList.add('active');
+                    } else {
+                        layer.classList.remove('active');
+                    }
+                });
+
+                texts.forEach((text, index) => {
+                    if (index === stage) {
+                        text.classList.add('active');
+                    } else {
+                        text.classList.remove('active');
+                    }
+                });
+            }
+        });
+
+    </script>
+</body>
+</html>
